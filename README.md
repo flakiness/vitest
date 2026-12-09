@@ -84,7 +84,7 @@ Reports are automatically uploaded to Flakiness.io after test completion. Authen
 
 - **Access token**: Provide a token via the `token` option or the `FLAKINESS_ACCESS_TOKEN` environment variable.
 - **GitHub OIDC**: When running in GitHub Actions with no access token, the reporter can authenticate using GitHub's OIDC token. This requires three conditions:
-  1. The `flakinessProject` option must be set to your Flakiness.io project identifier (`org/project`).
+  1. The `flakinessProject` option or the `FLAKINESS_PROJECT` environment variable must be set to your Flakiness.io project identifier (`org/project`).
   2. The Flakiness.io project must be bound to the GitHub repository that runs the GitHub Actions workflow.
   3. The workflow must grant the `id-token: write` permission.
 - **GitLab OIDC**: When running in GitLab CI/CD with no access token, the reporter can authenticate using a GitLab ID token. GitLab mints ID tokens when the job starts, so the job must declare one named `FLAKINESS_ID_TOKEN` whose audience is your project identifier:
@@ -93,12 +93,12 @@ Reports are automatically uploaded to Flakiness.io after test completion. Authen
   test:
     id_tokens:
       FLAKINESS_ID_TOKEN:
-        aud: my-org/my-project   # must match the `flakinessProject` option
+        aud: my-org/my-project   # must match the `flakinessProject` option or FLAKINESS_PROJECT
     script:
       - npx vitest run
   ```
 
-  The `flakinessProject` option must be set, and the Flakiness.io project must be bound to the GitLab project running the pipeline.
+  The `flakinessProject` option or the `FLAKINESS_PROJECT` environment variable must be set, and the Flakiness.io project must be bound to the GitLab project running the pipeline.
 
 If no method is available the upload is skipped, and if an upload fails the report is still available locally in the output folder. Either way the test run is unaffected.
 
@@ -214,7 +214,7 @@ reporters: [
 
 ### `flakinessProject?: string`
 
-The Flakiness.io project identifier in `org/project` format. Required for CI OIDC authentication. When set, and when the Flakiness.io project is bound to the repository running the pipeline, the reporter authenticates uploads via a GitHub Actions or GitLab CI/CD OIDC token with no access token required. See [Uploading Reports](#uploading-reports) for the per-provider requirements.
+The Flakiness.io project identifier in `org/project` format. Defaults to the `FLAKINESS_PROJECT` environment variable. Required for CI OIDC authentication. When set, and when the Flakiness.io project is bound to the repository running the pipeline, the reporter authenticates uploads via a GitHub Actions or GitLab CI/CD OIDC token with no access token required. See [Uploading Reports](#uploading-reports) for the per-provider requirements.
 
 ```typescript
 reporters: [
@@ -289,6 +289,7 @@ The reporter respects the following environment variables:
 
 - **`FLAKINESS_TITLE`**: Human-readable report title (equivalent to `title` option)
 - **`FLAKINESS_COMMIT_ID`**: Commit the report belongs to; defaults to the current git commit (equivalent to `commitId` option)
+- **`FLAKINESS_PROJECT`**: Flakiness.io project identifier in `org/project` format (equivalent to `flakinessProject` option)
 - **`FLAKINESS_ACCESS_TOKEN`**: Access token for Flakiness.io uploads (equivalent to `token` option)
 - **`FLAKINESS_ENDPOINT`**: Custom Flakiness.io endpoint URL (equivalent to `endpoint` option)
 - **`FLAKINESS_OUTPUT_DIR`**: Output directory for reports (equivalent to `outputFolder` option)
