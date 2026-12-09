@@ -513,7 +513,7 @@ class ReporterImpl {
     const report: FK.Report = ReportUtils.normalizeReport({
       title: this._options.title ?? process.env.FLAKINESS_TITLE ?? defaultShardTitle(this._shard),
       url: CIUtils.runUrl(),
-      flakinessProject: this._options.flakinessProject,
+      flakinessProject: this._options.flakinessProject || process.env.FLAKINESS_PROJECT,
       category: 'vitest',
       configPath: this._configPath ? this._worktree.gitPath(this._configPath) : undefined,
       commitId: this._commitId,
