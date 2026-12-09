@@ -84,7 +84,7 @@ Test timeout is 30 seconds (`vitest.config.ts`).
 ## CI
 
 - Tests run on **ubuntu, macos, windows** × **Vitest 4, 5** via GitHub Actions (`.github/workflows/tests.yml`). The Vitest 4 leg switches `devEngines` to Node 20 with `pnpm runtime set node 20` (`pnpm pkg set` cannot edit `devEngines` in pnpm 11.5) and `pnpm add`s the v4 packages before installing; `FK_ENV_VITEST` gives each version its own flakiness.io history. Same-repo runs upload the dogfooded report to flakiness.io via OIDC
-- Fork PRs can't use OIDC, so `tests.yml` saves the report as an artifact and `flakiness-upload-fork-prs.yml` (a `workflow_run` trigger) uploads it from a privileged context
+- Fork PRs get neither secrets nor an OIDC token, so `tests.yml` runs [`flakiness/authenticate-fork-prs`](https://github.com/flakiness/authenticate-fork-prs) before the tests: in a fork PR it gets a short-lived upload token from flakiness.io and sets `FLAKINESS_ACCESS_TOKEN`, and in every other run it does nothing. It requires **Accept uploads from pull requests from forks** to be enabled in the flakiness.io project's Access settings
 - Publishing to npm is triggered by GitHub Releases (`.github/workflows/publish-npm.yml`); pre-releases go to `@next` tag
 
 ## Release Process
