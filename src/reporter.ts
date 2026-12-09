@@ -537,10 +537,7 @@ class ReporterImpl {
     this._cpuUtilization.enrich(report);
     this._ramUtilization.enrich(report);
 
-    const outputFolder = this._options.outputFolder ?? path.join(
-      process.cwd(),
-      process.env.FLAKINESS_OUTPUT_DIR ?? 'flakiness-report',
-    );
+    const outputFolder = path.resolve(process.cwd(), this._options.outputFolder ?? process.env.FLAKINESS_OUTPUT_DIR ?? 'flakiness-report');
     const attachments = await writeReport(report, Array.from(this._attachments.values()), outputFolder);
 
     const disableUpload = !!this._options.disableUpload || !!process.env.FLAKINESS_DISABLE_UPLOAD;
