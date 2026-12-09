@@ -4,6 +4,7 @@
   "packageManager": "pnpm@11.5.0",
   "description": "",
   "main": "lib/reporter.js",
+  "types": "types/src/reporter.d.ts",
   "scripts": {
     "build": "kubik build.mts",
     "test": "vitest",
