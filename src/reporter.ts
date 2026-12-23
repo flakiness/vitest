@@ -93,13 +93,19 @@ class ReporterImpl {
 
   static create(rootPath: string, projects: TestProject[], options: FKVitestReporterOptions, logger: FKVitestLogger, vitestVersion: string, config?: string, shard?: VitestShard) {
     const result = GitWorktree.initialize(rootPath);
-    if (!result.ok) {
-      logger.warn(`[flakiness.io] Failed to fetch commit info - is this a git repo? (${result.error})`);
+    const commitId = (options.commitId || process.env.FLAKINESS_COMMIT_ID || (result.ok ? result.commitId : undefined)) as FK.CommitId | undefined;
+    // Without a git checkout, a report needs an explicitly configured commit.
+    if (!commitId) {
+      logger.warn(`[flakiness.io] Failed to fetch commit info - is this a git repo?${result.ok ? '' : ` (${result.error})`}`);
       logger.error(`[flakiness.io] Report is NOT generated.`);
       return;
     }
-    const commitId = (options.commitId || process.env.FLAKINESS_COMMIT_ID || result.commitId) as FK.CommitId;
-    return new ReporterImpl(result.worktree, projects, commitId, options, logger, vitestVersion, config, shard);
+    // Without a checkout, stand in the working directory for the git root:
+    // Vitest's root is often a single package of a monorepo.
+    const worktree = result.ok ? result.worktree : new GitWorktree(process.cwd());
+    if (!result.ok)
+      logger.log(`[flakiness.io] Git metadata unavailable. Resolving report paths relative to the working directory: ${worktree.rootPath()}`);
+    return new ReporterImpl(worktree, projects, commitId, options, logger, vitestVersion, config, shard);
   }
 
   constructor(

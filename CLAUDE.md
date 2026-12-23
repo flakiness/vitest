@@ -54,6 +54,7 @@ CONTRIBUTING.md       # Build & release instructions
 - Vitest never clears `task.artifacts` between retries, so a test that failed several times carries one failure screenshot per failed attempt (named `failure-screenshot.png`, `failure-screenshot-2.png`, ...).
 - Collecting attachments is IO-bound, so `_collectSuite` / `_collectTest` are async and the whole tree walk is awaited in `onTestRunEnd()` — before duplicate handling, which rewrites attempts.
 - Vitest does not provide per-retry detail, so retries are synthesized: N-1 zero-duration failed attempts + 1 final attempt (errors/stdio/annotations/attachments duplicated across them). See https://github.com/vitest-dev/vitest/issues/10303
+- Without a git checkout, a report is generated only if `commitId` / `FLAKINESS_COMMIT_ID` is set; paths are then relative to `process.cwd()`, not Vitest's `root` (often a single package of a monorepo).
 - Behavior is configurable via reporter options (`title`, `commitId`, `flakinessProject`, `endpoint`, `token`, `outputFolder`, `duplicates`, `disableUpload`) and matching `FLAKINESS_*` env vars; `FK_ENV_*` vars become environment metadata. All documented in README.md.
 - Dogfooding gotcha: `vitest.config.ts` uses `@flakiness/vitest` from npm (pinned devDependency, currently one version behind), **not** the local `src/`. Local changes don't affect the project's own report until published.
 
@@ -65,13 +66,15 @@ When changing reporter behavior, keep these in sync:
 
 ## Testing
 
-Tests are **integration tests** — each test calls `generateFlakinessReport(ctx, files, reporterOptions?, vitestOptions?)` which:
+Tests are **integration tests** — each test calls `generateFlakinessReport(ctx, files, reporterOptions?, vitestOptions?, harnessOptions?)` which:
 1. Creates a temp directory with test files
-2. Initializes a git repo in it (reporter requires git)
+2. Initializes a git repo in it (skipped with `harnessOptions.git: false`; see `commit.test.ts`)
 3. Links this repo's `node_modules` into the temp project, so its files and config can import anything from here (e.g. a Browser Mode config importing `@vitest/browser-playwright`)
 4. Starts a real Vitest instance with `startVitest()`
 5. Runs the reporter against it with uploads disabled
 6. Reads back and asserts on the generated report JSON
+
+Use `runVitest()` with the same arguments when no report is expected.
 
 Tests configure the temp project by writing their own `vitest.config.ts` into `files`. The harness does not pass `config`, so Vitest finds that file on its own, as in most real projects; `vitestOptions` are passed to `startVitest()` like CLI flags (e.g. `{ config: 'custom.config.ts' }` for `--config`). `config.test.ts` covers `report.configPath` for an auto-detected, an explicit and a disabled config. The default `package.json` of a temp project sets `"type": "module"` (Vite 8 warns about ESM configs loaded as CommonJS otherwise). Because the linked `node_modules` points back here, the harness overrides Vite's `cacheDir` to `<temp project>/.cache/node_modules/.vite` so concurrent runs don't share (and pollute) this repo's `node_modules/.vite`. The path must keep a `node_modules` segment: Vite skips its "dynamic import cannot be analyzed" warning only for code under `node_modules`, and Vitest 5 Browser Mode pre-bundles `vite/module-runner`, which has such an import.
 
