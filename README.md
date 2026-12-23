@@ -33,7 +33,7 @@ A custom Vitest reporter that generates Flakiness Reports from your Vitest test 
 
 - Node.js 20.17.0 or higher (22.9.0 or higher on Node 22)
 - Vitest 4.0 or higher
-- Node.js project with a git repository (for commit information)
+- A git checkout, or a full commit SHA supplied via the [`commitId`](#commitid-string) option or `FLAKINESS_COMMIT_ID`
 - Valid Flakiness.io access token (for uploads)
 
 ## Installation
@@ -215,6 +215,8 @@ Full SHA of the commit the report belongs to. Defaults to the `FLAKINESS_COMMIT_
 
 Set it when the checked-out commit is not the one under test, for example when a CI job makes a local commit before running the tests.
 
+Setting it also lets you run without git or a checkout, for example in a container. When git discovery fails, the reporter resolves file paths relative to the working directory, so run Vitest from the directory that corresponds to the repository root. In a monorepo, use `vitest --root packages/app` rather than running from inside the package.
+
 ```typescript
 reporters: [
   ['@flakiness/vitest', { commitId: process.env.GITHUB_SHA }]
@@ -297,7 +299,7 @@ reporters: [
 The reporter respects the following environment variables:
 
 - **`FLAKINESS_TITLE`**: Human-readable report title (equivalent to `title` option)
-- **`FLAKINESS_COMMIT_ID`**: Commit the report belongs to; defaults to the current git commit (equivalent to `commitId` option)
+- **`FLAKINESS_COMMIT_ID`**: Full SHA of the commit the report belongs to; defaults to the current git commit. Required when running without a git checkout (equivalent to [`commitId`](#commitid-string) option)
 - **`FLAKINESS_PROJECT`**: Flakiness.io project identifier in `org/project` format (equivalent to `flakinessProject` option)
 - **`FLAKINESS_ACCESS_TOKEN`**: Access token for Flakiness.io uploads (equivalent to `token` option)
 - **`FLAKINESS_ENDPOINT`**: Custom Flakiness.io endpoint URL (equivalent to `endpoint` option)
